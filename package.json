@@ -1,0 +1,22 @@
+{
+  "name": "automacao-afiliados-whatsapp",
+  "version": "1.0.0",
+  "description": "Automação de divulgação de produtos de afiliados (Mercado Livre, Shopee, Magalu, Amazon) em grupos do WhatsApp",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "cli": "node src/cli.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "baileys": "latest",
+    "cheerio": "^1.0.0",
+    "csv-parse": "^5.6.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

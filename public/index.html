@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automação de Afiliados — WhatsApp</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">🛍️</span>
+      <div>
+        <h1>Automação de Afiliados</h1>
+        <small>Mercado Livre • Shopee • Magalu • Amazon</small>
+      </div>
+    </div>
+    <div id="wa-badge" class="badge badge-muted">Carregando...</div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="inicio">Início</button>
+    <button class="tab" data-tab="novo">Novo produto</button>
+    <button class="tab" data-tab="fila">Fila</button>
+    <button class="tab" data-tab="grupos">Grupos</button>
+    <button class="tab" data-tab="ofertas">Ofertas</button>
+    <button class="tab" data-tab="csv">Importar CSV</button>
+    <button class="tab" data-tab="config">Configurações</button>
+  </nav>
+
+  <main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- ABA INÍCIO -->
+    <section id="tab-inicio" class="panel active">
+      <div class="grid-cards">
+        <div class="card stat">
+          <span class="stat-label">Conexão WhatsApp</span>
+          <strong id="stat-wa-status">—</strong>
+          <small id="stat-wa-me"></small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Grupos habilitados</span>
+          <strong id="stat-groups">0 / 0</strong>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Na fila</span>
+          <strong id="stat-pending">0</strong>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Enviados</span>
+          <strong id="stat-sent">0</strong>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">Produtos (rascunhos)</span>
+          <strong id="stat-products">0 (0)</strong>
+        </div>
+      </div>
+
+      <div id="qr-card" class="card qr-box hidden">
+        <h2>Conecte seu WhatsApp</h2>
+        <p>Abra o WhatsApp no celular → <strong>Aparelhos conectados</strong> → <strong>Conectar aparelho</strong> e aponte para o QR Code abaixo:</p>
+        <img id="qr-img" alt="QR Code WhatsApp" />
+      </div>
+
+      <div class="card">
+        <h3>Produtos recentes</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Loja</th>
+                <th>Título</th>
+                <th>Preço</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="recent-products-body">
+              <tr><td colspan="6" class="muted">Nenhum produto cadastrado ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA NOVO PRODUTO -->
+    <section id="tab-novo" class="panel">
+      <div class="card">
+        <h2>Buscar produto por link</h2>
+        <form id="form-preview" class="row-form">
+          <input type="url" id="input-url" placeholder="Cole o link do Mercado Livre, Shopee, Magalu ou Amazon..." required />
+          <button type="submit" class="btn btn-primary" id="btn-fetch-url">Buscar dados</button>
+        </form>
+        <div id="preview-warnings" class="alert alert-warn hidden"></div>
+      </div>
+
+      <div id="editor-wrap" class="grid-2 hidden">
+        <div class="card">
+          <h3>Editar produto <span id="edit-prod-id" class="muted"></span></h3>
+          <input type="hidden" id="prod-id" />
+          <div class="field">
+            <label for="prod-title">Título</label>
+            <input type="text" id="prod-title" placeholder="Nome do produto" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="prod-price">Preço (R$)</label>
+              <input type="text" id="prod-price" placeholder="Ex: 199,90" />
+            </div>
+            <div class="field">
+              <label for="prod-old-price">Preço antigo (R$)</label>
+              <input type="text" id="prod-old-price" placeholder="Ex: 299,90" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="prod-link">Link de afiliado</label>
+            <input type="url" id="prod-link" />
+          </div>
+          <div class="field">
+            <label for="prod-image">URL da imagem</label>
+            <input type="url" id="prod-image" placeholder="https://..." />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="prod-coupon">Cupom (opcional)</label>
+              <input type="text" id="prod-coupon" placeholder="Ex: PROMO10" />
+            </div>
+            <div class="field">
+              <label for="prod-store">Loja</label>
+              <select id="prod-store">
+                <option value="mercadolivre">Mercado Livre</option>
+                <option value="shopee">Shopee</option>
+                <option value="magalu">Magazine Luiza</option>
+                <option value="amazon">Amazon</option>
+                <option value="outro">Outra loja</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="prod-note">Observação (opcional)</label>
+            <input type="text" id="prod-note" placeholder="Ex: Frete grátis, última unidade..." />
+          </div>
+          <button type="button" class="btn" id="btn-save-product">Salvar alterações</button>
+        </div>
+
+        <div class="card">
+          <h3>Prévia da mensagem</h3>
+          <div id="preview-image-wrap" class="preview-img-wrap hidden">
+            <img id="preview-img" alt="Imagem do produto" />
+          </div>
+          <pre id="preview-message" class="wa-preview"></pre>
+
+          <div class="field">
+            <label>Grupos de destino (vazio = todos os habilitados)</label>
+            <div id="post-groups-list" class="checkbox-list"></div>
+          </div>
+
+          <div class="actions-bar">
+            <button type="button" class="btn btn-success" id="btn-send-now">Enviar agora</button>
+            <button type="button" class="btn btn-primary" id="btn-send-queue">Pôr na fila</button>
+          </div>
+
+          <div class="row-form mt-12">
+            <input type="datetime-local" id="input-schedule-dt" />
+            <button type="button" class="btn" id="btn-send-schedule">Agendar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA FILA -->
+    <section id="tab-fila" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Fila de envios</h2>
+          <div class="row-inline">
+            <select id="filter-post-status">
+              <option value="">Todos</option>
+              <option value="pending">Pendentes</option>
+              <option value="sending">Enviando</option>
+              <option value="sent">Enviados</option>
+              <option value="partial">Parciais</option>
+              <option value="failed">Falhos</option>
+              <option value="canceled">Cancelados</option>
+            </select>
+            <button type="button" class="btn" id="btn-refresh-posts">Atualizar</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Produto</th>
+                <th>Agendado para</th>
+                <th>Grupos</th>
+                <th>Status</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="posts-body">
+              <tr><td colspan="6" class="muted">Nenhum post na fila.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA GRUPOS -->
+    <section id="tab-grupos" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Grupos do WhatsApp</h2>
+          <button type="button" class="btn btn-primary" id="btn-sync-groups">Sincronizar grupos</button>
+        </div>
+        <p class="muted">Marque os grupos onde as ofertas devem ser divulgadas. Use apenas grupos em que você tem permissão para postar.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ativo</th>
+                <th>Nome do grupo</th>
+                <th>JID</th>
+              </tr>
+            </thead>
+            <tbody id="groups-body">
+              <tr><td colspan="3" class="muted">Nenhum grupo sincronizado ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA OFERTAS -->
+    <section id="tab-ofertas" class="panel">
+      <div class="card">
+        <h2>Buscar ofertas (Shopee Affiliate API)</h2>
+        <p class="muted">Requer <code>SHOPEE_APP_ID</code> e <code>SHOPEE_SECRET</code> configurados na aba Configurações.</p>
+        <form id="form-deals" class="row-form">
+          <input type="text" id="input-deals-keyword" placeholder="Palavra-chave (ex: fone bluetooth, air fryer, smartwatch)..." />
+          <button type="submit" class="btn btn-primary">Buscar</button>
+        </form>
+        <div id="deals-results" class="deals-grid mt-12"></div>
+      </div>
+    </section>
+
+    <!-- ABA IMPORTAR CSV -->
+    <section id="tab-csv" class="panel">
+      <div class="card">
+        <h2>Importar produtos via CSV</h2>
+        <p class="muted">
+          Colunas aceitas (separador <code>,</code> ou <code>;</code>):
+          <code>link</code> (obrigatório), <code>titulo</code>, <code>preco</code>, <code>preco_antigo</code>, <code>imagem</code>, <code>cupom</code>, <code>obs</code>, <code>quando</code> (vazio = fila, <code>agora</code>, ou <code>dd/mm/aaaa HH:MM</code>).
+        </p>
+        <div class="field">
+          <label for="input-csv-file">Escolher arquivo .csv</label>
+          <input type="file" id="input-csv-file" accept=".csv,text/csv" />
+        </div>
+        <div class="field">
+          <label for="input-csv-text">Ou cole o conteúdo CSV aqui</label>
+          <textarea id="input-csv-text" rows="8" placeholder="link;titulo;preco;preco_antigo;imagem;cupom;obs;quando"></textarea>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-import-csv">Importar CSV</button>
+        <div id="csv-report" class="alert hidden mt-12"></div>
+      </div>
+    </section>
+
+    <!-- ABA CONFIGURAÇÕES -->
+    <section id="tab-config" class="panel">
+      <form id="form-settings" class="card">
+        <h2>Configurações</h2>
+
+        <h3>IDs e credenciais de afiliado</h3>
+        <div class="row-2">
+          <div class="field">
+            <label for="cfg-amazon-tag">Amazon Tag (ex: sualoja-20)</label>
+            <input type="text" id="cfg-amazon-tag" />
+          </div>
+          <div class="field">
+            <label for="cfg-magalu-store">Loja Magazine Você (ex: sualoja)</label>
+            <input type="text" id="cfg-magalu-store" />
+          </div>
+          <div class="field">
+            <label for="cfg-ml-tool">Mercado Livre matt_tool</label>
+            <input type="text" id="cfg-ml-tool" />
+          </div>
+          <div class="field">
+            <label for="cfg-ml-word">Mercado Livre matt_word</label>
+            <input type="text" id="cfg-ml-word" />
+          </div>
+          <div class="field">
+            <label for="cfg-shopee-id">Shopee App ID</label>
+            <input type="text" id="cfg-shopee-id" />
+          </div>
+          <div class="field">
+            <label for="cfg-shopee-secret">Shopee Secret</label>
+            <input type="password" id="cfg-shopee-secret" />
+          </div>
+        </div>
+
+        <h3>Template da mensagem</h3>
+        <p class="muted">
+          Placeholders: <code>{titulo}</code>, <code>{preco}</code>, <code>{preco_antigo}</code>, <code>{preco_antigo_linha}</code>,
+          <code>{desconto}</code>, <code>{desconto_linha}</code>, <code>{cupom}</code>, <code>{cupom_linha}</code>,
+          <code>{obs}</code>, <code>{obs_linha}</code>, <code>{loja}</code>, <code>{link}</code>
+        </p>
+        <div class="field">
+          <textarea id="cfg-template" rows="6"></textarea>
+        </div>
+
+        <h3>Agendamento e limites (anti-ban)</h3>
+        <div class="row-3">
+          <div class="field">
+            <label for="cfg-interval">Intervalo na fila (min)</label>
+            <input type="number" id="cfg-interval" min="1" />
+          </div>
+          <div class="field">
+            <label for="cfg-active-start">Início da janela ativa</label>
+            <input type="time" id="cfg-active-start" />
+          </div>
+          <div class="field">
+            <label for="cfg-active-end">Fim da janela ativa</label>
+            <input type="time" id="cfg-active-end" />
+          </div>
+          <div class="field">
+            <label for="cfg-delay-min">Atraso mín. entre grupos (s)</label>
+            <input type="number" id="cfg-delay-min" min="0" />
+          </div>
+          <div class="field">
+            <label for="cfg-delay-max">Atraso máx. entre grupos (s)</label>
+            <input type="number" id="cfg-delay-max" min="0" />
+          </div>
+          <div class="field">
+            <label for="cfg-daily-limit">Limite diário por grupo</label>
+            <input type="number" id="cfg-daily-limit" min="1" />
+          </div>
+          <div class="field">
+            <label for="cfg-dedupe-days">Aviso de repetição (dias)</label>
+            <input type="number" id="cfg-dedupe-days" min="0" />
+          </div>
+        </div>
+
+        <h3>Busca automática de ofertas (Shopee)</h3>
+        <div class="field checkbox-inline">
+          <input type="checkbox" id="cfg-deals-auto" />
+          <label for="cfg-deals-auto">Ativar busca automática horária (enfileira ofertas com maior desconto)</label>
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label for="cfg-deals-keywords">Palavras-chave (separadas por vírgula)</label>
+            <input type="text" id="cfg-deals-keywords" placeholder="fone bluetooth, air fryer, smartwatch" />
+          </div>
+          <div class="field">
+            <label for="cfg-deals-per-day">Máx. ofertas por dia</label>
+            <input type="number" id="cfg-deals-per-day" min="1" />
+          </div>
+          <div class="field">
+            <label for="cfg-deals-min-discount">Desconto mínimo (%)</label>
+            <input type="number" id="cfg-deals-min-discount" min="0" max="99" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary mt-12">Salvar configurações</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
